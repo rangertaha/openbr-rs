@@ -13,6 +13,7 @@ Face recognition identifies people. Only process images and video you have the r
 * `openbrd`: a daemon on a Unix socket with an HTTP/JSON API under `/v1` and an OpenAPI 3.1 document
 * `openbr`: the operator's command line, readable tables or `--json`
 * `openbr-mcp`: an MCP server so agents can recognize faces, manage identities and record reviews
+* `openbr-desktop`: a desktop app (Tauri, Svelte) for photos, video, streams, identities, the review queue, galleries, models, jobs and the audit log
 * `openbr-api`: Rust types and an async client shared by the CLI, the MCP server and the desktop app
 * Face detection (YuNet) and recognition (SFace) from OpenCV Zoo, run in pure Rust with [tract](https://github.com/sonos/tract); no C++ and no Python at run time
 * Identities with external ids, tags and metadata; galleries (watchlists) that scope searches
@@ -176,6 +177,41 @@ The user it runs as must be in the `openbr` group. Its calls show up in the audi
 
 Results are structured JSON with output schemas (`openbr-mcp --list-tools` prints them). The server's instructions tell the agent to report confidence and leave the decision to a person.
 
+## Desktop app
+
+`apps/desktop` is a Tauri 2 app with a Svelte and TypeScript front end. Its Rust side talks to openbrd through `openbr-api` on the Unix socket; the web view never opens the socket. It runs as your user, so it needs the same `openbr` group membership as the CLI.
+
+```bash
+make desktop        # .deb and AppImage, needs npm and tauri-cli (cargo install tauri-cli)
+make desktop-deb    # just the .deb
+sudo dpkg -i apps/desktop/src-tauri/target/release/bundle/deb/openbr-desktop_0.1.0_amd64.deb
+openbr-desktop
+```
+
+The socket comes from Settings, else `OPENBR_SOCKET`, else `/run/openbr/openbr.sock`, so `OPENBR_SOCKET=$PWD/target/run/openbr.sock openbr-desktop` uses the daemon from `make run`. Settings are kept in `~/.config/io.github.rangertaha.openbr/settings.json`.
+
+| View | Does |
+|---|---|
+| Recognize | drop or open a photo or video, or enter a stream URL; pick the gallery, top k and fps. Photos show face boxes, landmarks, head pose and each face's candidates (identity, score, confidence, decision). Videos and streams show tracks on a timeline as they end, with the best frame of each; Esc cancels the job |
+| Identities | search, create, edit, merge and delete; enroll photos (open or drop them), attach unlinked faces, detach faces; faces with their crops and the video sightings |
+| Review | pending matches and unlinked faces with their candidates (`GET /v1/faces/{id}/candidates`); confirm, reject or assign from the keyboard |
+| Galleries | create, describe, set thresholds, calibrate, add and remove members |
+| Models and jobs | the registry, activate a model, fetch missing files (runs `openbr model fetch`), start calibration, prototype refresh and re-embed jobs, follow their progress, open a video job |
+| Audit log | filter by action, target, operator, client and text; new entries come in live |
+| Settings | socket, operator name, theme (system, light, dark), default gallery, top k and fps |
+
+The status bar shows the daemon's version and health, the loaded models and the record counts, and a clear "not reachable" state with what to do when openbrd is down. Face crops and source frames come through an `openbr://` protocol served by the Rust side. Press `?` for the keyboard shortcuts: `Ctrl+1` to `Ctrl+7` switch views, `J`/`K` move, and in Review `C` confirms the top candidate, `1`-`9` a numbered one, `R` rejects and `A` assigns.
+
+The screenshots use drawn test faces and the stub engine (`openbrd --engine stub`), not photos of people.
+
+![Recognize: a photo with three faces, boxes, landmarks and candidates](docs/images/desktop-recognize.png)
+
+![Recognize: a stream with tracks on the timeline and the best frame of each](docs/images/desktop-stream.png)
+
+![Review queue](docs/images/desktop-review.png)
+
+![Identities in the light theme](docs/images/desktop-identities.png)
+
 ## How recognition works
 
 1. YuNet finds faces and 5 landmarks (eyes, nose tip, mouth corners). It runs at 640x640, so larger images are shrunk to fit, and faces under about 10 pixels are missed.
@@ -236,7 +272,7 @@ make e2e-models OPENBR_MODELS=~/openbr-models OPENBR_TEST_IMAGES=~/faces
 make bench OPENBR_MODELS=~/openbr-models
 ```
 
-The tests need no network, no root and no models. The daemon, CLI and MCP tests start openbrd on a temporary socket with a stub engine that treats synthetic patterns as faces, and the video tests build a small clip with ffmpeg (skipped without it). Tests with the real models run only when `OPENBR_MODELS` is set. The desktop app in `apps/desktop` is not part of the Cargo workspace.
+The tests need no network, no root and no models. The daemon, CLI and MCP tests start openbrd on a temporary socket with a stub engine that treats synthetic patterns as faces, and the video tests build a small clip with ffmpeg (skipped without it). Tests with the real models run only when `OPENBR_MODELS` is set. The desktop app in `apps/desktop` is not part of the Cargo workspace: it has its own lock file, `make desktop-check` runs its checks (svelte-check, vitest, clippy, and its Rust tests against a stub openbrd) and `make desktop-deny` its license checks.
 
 ```
 crates/openbr-core   detection decoding, alignment, embeddings, pose, tracking, calibration, SQLite store, ffmpeg reader
@@ -244,6 +280,7 @@ crates/openbr-api    API types and the async Unix socket client
 crates/openbrd       the daemon
 crates/openbr        the operator CLI
 crates/openbr-mcp    the MCP server
+apps/desktop         the desktop app (Tauri, Svelte)
 packaging/           systemd units, default config, Debian maintainer scripts
 ```
 

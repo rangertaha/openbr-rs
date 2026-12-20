@@ -25,7 +25,7 @@
 <body>
 <h1>openbr-rs</h1>
 <p class="lead">Face recognition as a local Linux service, for human operators and AI agents.</p>
-<p>openbrd finds faces in images, video files and camera streams, recommends who they are from the identities you enrolled, and keeps a review queue and an audit log. The <code>openbr</code> command is for operators, <code>openbr-mcp</code> is an MCP server for agents, and both talk to the daemon over a Unix socket. Source: <a href="https://github.com/rangertaha/openbr-rs">github.com/rangertaha/openbr-rs</a>.</p>
+<p>openbrd finds faces in images, video files and camera streams, recommends who they are from the identities you enrolled, and keeps a review queue and an audit log. The <code>openbr</code> command and the <code>openbr-desktop</code> app are for operators, <code>openbr-mcp</code> is an MCP server for agents, and all of them talk to the daemon over a Unix socket. Source: <a href="https://github.com/rangertaha/openbr-rs">github.com/rangertaha/openbr-rs</a>.</p>
 
 <p class="note">Only process images and video you have the right to process, with the consent or other lawful basis your local privacy law requires. A match is a recommendation, not proof: have a person review it before anyone acts on it.</p>
 
@@ -45,6 +45,10 @@ $ openbr recognize door.jpg --gallery lobby
 1  face_069a383d3544a7f6  86,71 87x120  -8/-4/-1        0.69     match     Alice Example  0.806  1.00
 $ openbr recognize rtsp://camera.local/stream --gallery lobby --json</code></pre>
 <p>The API is HTTP/JSON under <code>/v1</code> on <code>/run/openbr/openbr.sock</code>, described by the OpenAPI document at <code>/v1/openapi.json</code>.</p>
+
+<h2>Desktop app</h2>
+<p><code>openbr-desktop</code> (in <code>apps/desktop</code>, Tauri and Svelte) is for operators who prefer a window: drop a photo or video or enter a stream URL and see face boxes, landmarks, head pose and candidates; video tracks land on a timeline with their best frame. It also covers identities and enrollment, the review queue with keyboard shortcuts, galleries, models and jobs, and the audit log. It talks to openbrd over the same socket. Build it with <code>make desktop</code> (.deb and AppImage) or <code>make desktop-deb</code>.</p>
+<p><img src="images/desktop-stream.png" alt="The desktop app following a stream, with drawn test faces" style="max-width: 100%"></p>
 
 <h2>Models</h2>
 <table>
