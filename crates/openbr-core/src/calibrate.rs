@@ -101,16 +101,23 @@ pub fn fit_platt(genuine: &[f32], impostor: &[f32]) -> Option<(f32, f32)> {
     Some((a as f32, b as f32))
 }
 
+/// The least distance between the possible and match thresholds.
+pub const MIN_POSSIBLE_GAP: f32 = 0.05;
+
 /// Calibrates thresholds from labelled scores: the match threshold at
-/// `target_fmr`, the possible threshold at ten times that rate, and the
-/// confidence mapping by Platt scaling. `None` when there are fewer than
-/// [`MIN_PAIRS`] scores of either kind.
+/// `target_fmr`, the possible threshold at ten times that rate (and at
+/// least [`MIN_POSSIBLE_GAP`] lower), and the confidence mapping by Platt
+/// scaling. `None` when there are fewer than [`MIN_PAIRS`] scores of either
+/// kind.
 pub fn calibrate(genuine: &[f32], impostor: &[f32], target_fmr: f32) -> Option<Calibration> {
     if genuine.len() < MIN_PAIRS || impostor.len() < MIN_PAIRS {
         return None;
     }
     let threshold = threshold_at_fmr(impostor, target_fmr)?;
-    let possible = threshold_at_fmr(impostor, (target_fmr * 10.0).min(1.0))?.min(threshold);
+    // With few impostor pairs both rates land on the same score; keep a
+    // band for "possible" anyway.
+    let possible =
+        threshold_at_fmr(impostor, (target_fmr * 10.0).min(1.0))?.min(threshold - MIN_POSSIBLE_GAP);
     let (a, b) = fit_platt(genuine, impostor)?;
     let rate = |xs: &[f32], f: &dyn Fn(f32) -> bool| {
         xs.iter().filter(|s| f(**s)).count() as f32 / xs.len() as f32
@@ -241,5 +248,13 @@ mod tests {
         assert!(two.outliers.is_empty());
         assert!(prototype(&[], 0.5).is_none());
         assert!(prototype(&[e(&[1.0]), e(&[1.0, 0.0])], 0.5).is_none());
+    }
+
+    #[test]
+    fn possible_band_survives_few_impostors() {
+        let genuine = [0.7, 0.75, 0.8, 0.85, 0.9, 0.95];
+        let impostor = [0.1, 0.12, 0.15, 0.2, 0.25, 0.3];
+        let c = calibrate(&genuine, &impostor, 0.001).unwrap();
+        assert!(c.thresholds.threshold - c.thresholds.possible >= MIN_POSSIBLE_GAP - 1e-6);
     }
 }
