@@ -1,0 +1,7 @@
+/target
+
+# Local notes and plans
+plans/
+.claude/plans/
+PLAN.md
+*.plan.md
