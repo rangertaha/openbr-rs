@@ -1,5 +1,6 @@
 # openbr-rs: face recognition as a local service (openbrd), with a command
-# line client (openbr) and an MCP server for agents (openbr-mcp).
+# line client (openbr), an MCP server for agents (openbr-mcp) and a desktop
+# app (apps/desktop).
 #
 # Every target has a `## description` and `##@` lines start a section.
 # Run `make` or `make help` to list them.
@@ -15,16 +16,17 @@ OPENBR_MODELS ?= /var/lib/openbr/models
 LFW_DIR ?= $(HOME)/datasets/lfw
 # A scratch socket and state directory for `make run`.
 RUN_DIR ?= target/run
+DESKTOP := apps/desktop
 
 .DEFAULT_GOAL := help
 .PHONY: help build install test e2e-models fmt fmt-check lint deny msrv check doc man \
-        openapi bench run assets deb clean
+        openapi bench run assets deb desktop desktop-deb desktop-check desktop-deny clean
 
 ##@ Help
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"; printf "$(NAME) $(VERSION)\nUsage: make \033[36m<target>\033[0m\n"} \
-		/^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 } \
+		/^[a-zA-Z0-9_-]+:.*?##/ { printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2 } \
 		/^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) }' $(MAKEFILE_LIST)
 
 ##@ Build
@@ -103,6 +105,23 @@ assets: build ## Man pages and shell completions
 deb: assets ## Debian package with the units, config, man pages and completions (needs cargo-deb)
 	$(CARGO) deb --no-build --locked -p openbrd
 	@ls target/debian/*.deb
+
+##@ Desktop app
+
+desktop: ## Desktop app bundles: .deb and AppImage (needs npm and tauri-cli)
+	cd $(DESKTOP) && npm ci && cargo tauri build
+
+desktop-deb: ## Desktop app .deb only
+	cd $(DESKTOP) && npm ci && cargo tauri build --bundles deb
+
+desktop-check: ## Desktop app: svelte-check, vitest, fmt, clippy and tests
+	cd $(DESKTOP) && npm ci && npm run check && npm test
+	cd $(DESKTOP)/src-tauri && $(CARGO) fmt --check && \
+		$(CARGO) clippy --all-targets --locked -- -D warnings && $(CARGO) test --locked
+
+desktop-deny: ## Desktop app: cargo-deny on its crates, licenses of its npm packages
+	$(CARGO) deny --manifest-path $(DESKTOP)/src-tauri/Cargo.toml --config deny.toml check
+	cd $(DESKTOP) && npx --yes license-checker --production --summary
 
 ##@ Cleanup
 
