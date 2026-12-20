@@ -17,6 +17,7 @@ pub mod jobs;
 pub mod routes;
 pub mod server;
 pub mod state;
+pub mod testing;
 
 /// The OpenAPI 3.1 description served at `/v1/openapi.json`.
 pub const OPENAPI: &str = include_str!("../openapi.json");
