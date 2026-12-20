@@ -18,6 +18,8 @@ onnx = ["dep:tract-onnx"]
 
 [dependencies]
 base64.workspace = true
+openbr-api = { workspace = true, default-features = false }
+rusqlite = { version = "0.44", features = ["bundled"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "webp", "gif", "tiff"] }
 serde.workspace = true
 serde_json.workspace = true

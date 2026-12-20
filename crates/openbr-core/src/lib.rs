@@ -24,6 +24,7 @@
 #![warn(missing_docs)]
 
 pub mod align;
+pub mod calibrate;
 pub mod detect;
 pub mod embedding;
 pub mod engine;
@@ -33,7 +34,13 @@ pub mod image;
 pub mod models;
 #[cfg(feature = "onnx")]
 pub mod onnx;
+pub mod recognize;
+pub mod store;
+pub mod track;
+pub mod util;
+pub mod video;
 
 pub use error::{Error, Result};
+pub use openbr_api as api;
 
 pub use ::image as image_crate;
