@@ -34,29 +34,53 @@ pub trait Engine: Send + Sync {
     fn info(&self) -> EngineInfo;
     /// Every face found, best first.
     fn detect(&self, img: &RgbImage) -> Result<Vec<Face>>;
+    /// The embedding of a face already aligned to 112x112 by
+    /// [`align`](crate::align::align). Stored crops are re-embedded this way
+    /// when the recognizer changes.
+    fn embed_aligned(&self, crop: &RgbImage) -> Result<Embedding>;
     /// The embedding of one face found by [`Engine::detect`] in `img`.
-    fn embed(&self, img: &RgbImage, face: &Face) -> Result<Embedding>;
+    fn embed(&self, img: &RgbImage, face: &Face) -> Result<Embedding> {
+        self.embed_aligned(&crate::align::align(img, face)?)
+    }
 }
 
 /// An engine that needs no models, for tests and trying the API.
 ///
 /// It splits the image into square tiles along its longer side (at most
-/// four) and calls every tile that isn't a flat color a face. The
-/// embedding is the tile shrunk to 8x8 gray with the mean removed, so the
-/// same picture always matches itself and different pictures score lower.
-#[derive(Debug, Clone, Default)]
-pub struct StubEngine;
+/// four) and calls every tile that isn't a flat color a face, with its
+/// landmarks where the aligner expects them. The embedding is the aligned
+/// crop shrunk to `side` x `side` gray with the mean removed, so the same
+/// picture always matches itself and different pictures score lower.
+#[derive(Debug, Clone)]
+pub struct StubEngine {
+    recognizer: String,
+    side: u32,
+}
+
+impl Default for StubEngine {
+    fn default() -> Self {
+        Self::named("stub", 8)
+    }
+}
 
 impl StubEngine {
-    const SIDE: u32 = 8;
+    /// A stub recognizer with its own name and an embedding of
+    /// `side * side` values (clamped to 2..=32), to stand in for a second
+    /// model version.
+    pub fn named(recognizer: &str, side: u32) -> Self {
+        Self {
+            recognizer: recognizer.to_string(),
+            side: side.clamp(2, 32),
+        }
+    }
 }
 
 impl Engine for StubEngine {
     fn info(&self) -> EngineInfo {
         EngineInfo {
             detector: "stub".into(),
-            recognizer: "stub".into(),
-            dim: (Self::SIDE * Self::SIDE) as usize,
+            recognizer: self.recognizer.clone(),
+            dim: (self.side * self.side) as usize,
             match_threshold: 0.9,
         }
     }
@@ -88,14 +112,11 @@ impl Engine for StubEngine {
         Ok(faces)
     }
 
-    fn embed(&self, img: &RgbImage, face: &Face) -> Result<Embedding> {
-        let r = face.bbox.clip(img.width(), img.height());
-        let (x, y, w, h) = (r.x as u32, r.y as u32, r.width as u32, r.height as u32);
-        if w == 0 || h == 0 {
-            return Err(Error::Invalid("face is outside the image".into()));
+    fn embed_aligned(&self, crop: &RgbImage) -> Result<Embedding> {
+        if crop.width() == 0 || crop.height() == 0 {
+            return Err(Error::Invalid("empty face crop".into()));
         }
-        let crop = imageops::crop_imm(img, x, y, w, h).to_image();
-        let small = imageops::resize(&crop, Self::SIDE, Self::SIDE, FilterType::Triangle);
+        let small = imageops::resize(crop, self.side, self.side, FilterType::Triangle);
         let gray: Vec<f32> = small
             .pixels()
             .map(|p| 0.299 * p[0] as f32 + 0.587 * p[1] as f32 + 0.114 * p[2] as f32)
@@ -132,7 +153,7 @@ mod tests {
 
     #[test]
     fn flat_images_have_no_faces() {
-        let e = StubEngine;
+        let e = StubEngine::default();
         assert!(
             e.detect(&RgbImage::from_pixel(50, 50, Rgb([9, 9, 9])))
                 .unwrap()
@@ -143,7 +164,7 @@ mod tests {
 
     #[test]
     fn wide_images_have_one_face_per_tile() {
-        let e = StubEngine;
+        let e = StubEngine::default();
         assert_eq!(e.detect(&pattern(64, 64, 1)).unwrap().len(), 1);
         assert_eq!(e.detect(&pattern(192, 64, 1)).unwrap().len(), 3);
         assert_eq!(e.detect(&pattern(64, 640, 1)).unwrap().len(), 4);
@@ -151,7 +172,7 @@ mod tests {
 
     #[test]
     fn same_image_matches_and_different_does_not() {
-        let e = StubEngine;
+        let e = StubEngine::default();
         let a = pattern(64, 64, 1);
         let b = pattern(64, 64, 5);
         let fa = e.detect(&a).unwrap()[0];
@@ -164,10 +185,17 @@ mod tests {
     }
 
     #[test]
-    fn embedding_a_face_outside_the_image_fails() {
-        let e = StubEngine;
+    fn degenerate_faces_fail_and_versions_differ() {
+        let e = StubEngine::default();
         let mut f = e.detect(&pattern(32, 32, 2)).unwrap()[0];
-        f.bbox = Rect::new(100.0, 100.0, 10.0, 10.0);
+        f.landmarks = [Point::new(1.0, 1.0); 5];
         assert!(e.embed(&pattern(32, 32, 2), &f).is_err());
+        assert!(
+            e.embed_aligned(&RgbImage::from_pixel(112, 112, Rgb([5, 5, 5])))
+                .is_err()
+        );
+        let v2 = StubEngine::named("stub-v2", 4);
+        assert_eq!(v2.info().dim, 16);
+        assert_eq!(v2.info().recognizer, "stub-v2");
     }
 }

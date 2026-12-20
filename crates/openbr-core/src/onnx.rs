@@ -8,7 +8,7 @@ use image::RgbImage;
 use image::imageops::{self, FilterType};
 use tract_onnx::prelude::*;
 
-use crate::align::{ALIGNED_SIZE, align};
+use crate::align::ALIGNED_SIZE;
 use crate::detect::{DetectParams, Face, YunetLevel, decode_yunet, nms};
 use crate::embedding::Embedding;
 use crate::engine::{Engine, EngineInfo};
@@ -175,10 +175,12 @@ impl Engine for OnnxEngine {
             .collect())
     }
 
-    fn embed(&self, img: &RgbImage, face: &Face) -> Result<Embedding> {
-        let crop = align(img, face)?;
+    fn embed_aligned(&self, crop: &RgbImage) -> Result<Embedding> {
         let s = ALIGNED_SIZE as usize;
-        let tensor = to_tensor(&crop, s, s, false)?;
+        if crop.dimensions() != (ALIGNED_SIZE, ALIGNED_SIZE) {
+            return Err(Error::Invalid(format!("face crop must be {s}x{s}")));
+        }
+        let tensor = to_tensor(crop, s, s, false)?;
         let out = self
             .recognizer
             .run(tvec!(tensor.into()))

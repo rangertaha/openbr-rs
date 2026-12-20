@@ -35,6 +35,31 @@ impl Face {
     }
 }
 
+impl From<&Face> for openbr_api::DetectedFace {
+    fn from(f: &Face) -> Self {
+        openbr_api::DetectedFace {
+            bbox: openbr_api::BBox {
+                x: f.bbox.x,
+                y: f.bbox.y,
+                width: f.bbox.width,
+                height: f.bbox.height,
+            },
+            score: f.score,
+            landmarks: f.landmarks.map(|p| openbr_api::Point { x: p.x, y: p.y }),
+        }
+    }
+}
+
+impl From<&openbr_api::DetectedFace> for Face {
+    fn from(f: &openbr_api::DetectedFace) -> Self {
+        Face {
+            bbox: Rect::new(f.bbox.x, f.bbox.y, f.bbox.width, f.bbox.height),
+            score: f.score,
+            landmarks: f.landmarks.map(|p| Point::new(p.x, p.y)),
+        }
+    }
+}
+
 /// Detection settings.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DetectParams {
