@@ -161,13 +161,26 @@ fn vec_to_blob(e: &Embedding) -> Vec<u8> {
     e.as_slice().iter().flat_map(|v| v.to_le_bytes()).collect()
 }
 
+type GalleryRow = (
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    i64,
+    i64,
+    i64,
+);
+
 fn blob_to_vec(b: &[u8]) -> Option<Embedding> {
-    if b.is_empty() || b.len() % 4 != 0 {
+    if b.is_empty() || !b.len().is_multiple_of(4) {
         return None;
     }
     let v: Vec<f32> = b
-        .chunks_exact(4)
-        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|c| f32::from_le_bytes(*c))
         .collect();
     if v.iter().any(|x| !x.is_finite()) {
         return None;
@@ -1234,16 +1247,7 @@ impl Store {
         default: &Thresholds,
     ) -> Result<api::Gallery> {
         let id = Self::gallery_id(c, key)?;
-        let (name, description, thr, thr_model, calibration, created, updated, members): (
-            String,
-            String,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            i64,
-            i64,
-            i64,
-        ) = c
+        let (name, description, thr, thr_model, calibration, created, updated, members): GalleryRow = c
             .query_row(
                 "SELECT name, description, thresholds, thresholds_model, calibration, created, updated,
                  (SELECT COUNT(*) FROM gallery_members WHERE gallery_id=galleries.id) FROM galleries WHERE id=?1",
@@ -1825,7 +1829,7 @@ pub fn labelled_scores(
                 }
             } else {
                 k += 1;
-                if k % step == 0 && impostor.len() < max_pairs {
+                if k.is_multiple_of(step) && impostor.len() < max_pairs {
                     impostor.push(all[i].1.cosine(all[j].1));
                 }
             }

@@ -11,9 +11,11 @@ use openbr_core::{Error, Result};
 /// Loads an engine for a detector and recognizer id.
 pub type Loader = Arc<dyn Fn(&str, &str) -> Result<Arc<dyn Engine>> + Send + Sync>;
 
+type Current = (Option<Arc<dyn Engine>>, Option<String>);
+
 /// The current engine, or why there is none.
 pub struct Engines {
-    current: RwLock<(Option<Arc<dyn Engine>>, Option<String>)>,
+    current: RwLock<Current>,
     loader: Loader,
     models_dir: PathBuf,
 }

@@ -385,10 +385,10 @@ fn run_video(
             Err(e) => return Err(fail(e.to_string())),
         };
         frames += 1;
-        if frames % 500 == 0 {
-            if let Ok(s) = state.scope(req.gallery.as_deref()) {
-                scope = s;
-            }
+        if frames.is_multiple_of(500)
+            && let Ok(s) = state.scope(req.gallery.as_deref())
+        {
+            scope = s;
         }
         let analyzed = analyze(engine, &frame.image).map_err(|e| fail(e.to_string()))?;
         let dets: Vec<Detection> = analyzed
@@ -433,7 +433,7 @@ fn run_video(
         for t in update.ended {
             finalize(t, &scope, &mut best_frames);
         }
-        if frames % progress_every == 0 {
+        if frames.is_multiple_of(progress_every) {
             let active = tracker.active().len() as u64;
             state.event(
                 job,

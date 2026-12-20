@@ -135,7 +135,7 @@ pub fn decode_yunet(
                 let cls = lvl.cls[i].clamp(0.0, 1.0);
                 let obj = lvl.obj[i].clamp(0.0, 1.0);
                 let score = (cls * obj).sqrt();
-                if !(score >= params.score_threshold) {
+                if score.is_nan() || score < params.score_threshold {
                     continue;
                 }
                 let b = &lvl.bbox[i * 4..i * 4 + 4];

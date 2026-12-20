@@ -128,7 +128,10 @@ async fn run(ctx: &Ctx, command: Command) -> anyhow::Result<()> {
         Command::Status => {
             let h = c.health().await?;
             if ctx.json {
-                return Ok(json(&h));
+                {
+                    json(&h);
+                    return Ok(());
+                }
             }
             println!(
                 "openbrd {} on {}: {}",
@@ -165,7 +168,10 @@ async fn run(ctx: &Ctx, command: Command) -> anyhow::Result<()> {
                 })
                 .await?;
             if ctx.json {
-                return Ok(json(&r));
+                {
+                    json(&r);
+                    return Ok(());
+                }
             }
             let rows: Vec<Vec<String>> = r
                 .faces
@@ -191,7 +197,10 @@ async fn run(ctx: &Ctx, command: Command) -> anyhow::Result<()> {
                 })
                 .await?;
             if ctx.json {
-                return Ok(json(&r));
+                {
+                    json(&r);
+                    return Ok(());
+                }
             }
             println!(
                 "score {:.3}, confidence {:.2}: {}",
@@ -226,7 +235,10 @@ async fn run(ctx: &Ctx, command: Command) -> anyhow::Result<()> {
                 )
                 .await?;
             if ctx.json {
-                return Ok(json(&r));
+                {
+                    json(&r);
+                    return Ok(());
+                }
             }
             let verb = if confirm { "confirmed" } else { "rejected" };
             println!(
@@ -247,7 +259,10 @@ async fn run(ctx: &Ctx, command: Command) -> anyhow::Result<()> {
                 .audit(after, action.as_deref(), target.as_deref(), Some(limit))
                 .await?;
             if ctx.json {
-                return Ok(json(&log));
+                {
+                    json(&log);
+                    return Ok(());
+                }
             }
             let rows: Vec<Vec<String>> = log
                 .iter()
@@ -289,7 +304,10 @@ async fn recognize(ctx: &Ctx, a: RecognizeArgs) -> anyhow::Result<()> {
         req.source_name = file_name(p);
         let r = c.recognize(&req).await?;
         if ctx.json {
-            return Ok(json(&r));
+            {
+                json(&r);
+                return Ok(());
+            }
         }
         println!(
             "{}x{}, {} faces, model {}, threshold {:.3}{}",
@@ -368,7 +386,10 @@ async fn recognize(ctx: &Ctx, a: RecognizeArgs) -> anyhow::Result<()> {
     let job = c.recognize_video(&req).await?;
     if a.detach {
         if ctx.json {
-            return Ok(json(&job));
+            {
+                json(&job);
+                return Ok(());
+            }
         }
         println!("{}", job.id);
         return Ok(());
@@ -523,7 +544,10 @@ async fn identity(ctx: &Ctx, cmd: IdentityCmd) -> anyhow::Result<()> {
                 .identities(query.as_deref(), gallery.as_deref(), Some(limit), None)
                 .await?;
             if ctx.json {
-                return Ok(json(&page));
+                {
+                    json(&page);
+                    return Ok(());
+                }
             }
             table(&IDENTITY_HEADERS, &identity_rows(&page.items));
             if page.total > page.items.len() as u64 {
@@ -552,9 +576,8 @@ async fn identity(ctx: &Ctx, cmd: IdentityCmd) -> anyhow::Result<()> {
             let i = c.identity(&id).await?;
             let faces = c.faces(Some(&id), false, Some(1000), None).await?;
             if ctx.json {
-                return Ok(json(
-                    &serde_json::json!({"identity": i, "faces": faces.items}),
-                ));
+                json(&serde_json::json!({"identity": i, "faces": faces.items}));
+                return Ok(());
             }
             table(&IDENTITY_HEADERS, &identity_rows(std::slice::from_ref(&i)));
             if i.metadata.as_object().is_some_and(|m| !m.is_empty()) {
@@ -587,7 +610,10 @@ async fn identity(ctx: &Ctx, cmd: IdentityCmd) -> anyhow::Result<()> {
         IdentityCmd::Rm { id } => {
             let i = c.delete_identity(&id).await?;
             if ctx.json {
-                return Ok(json(&i));
+                {
+                    json(&i);
+                    return Ok(());
+                }
             }
             println!(
                 "deleted {} ({}); {} faces are now unassigned",
@@ -660,7 +686,10 @@ async fn face(ctx: &Ctx, cmd: FaceCmd) -> anyhow::Result<()> {
                 .faces(identity.as_deref(), unassigned, Some(limit), None)
                 .await?;
             if ctx.json {
-                return Ok(json(&page));
+                {
+                    json(&page);
+                    return Ok(());
+                }
             }
             table(&FACE_HEADERS, &face_rows(&page.items));
             if page.total > page.items.len() as u64 {
@@ -670,14 +699,20 @@ async fn face(ctx: &Ctx, cmd: FaceCmd) -> anyhow::Result<()> {
         FaceCmd::Show { id } => {
             let f = c.face(&id).await?;
             if ctx.json {
-                return Ok(json(&f));
+                {
+                    json(&f);
+                    return Ok(());
+                }
             }
             table(&FACE_HEADERS, &face_rows(std::slice::from_ref(&f)));
         }
         FaceCmd::Rm { id } => {
             let f = c.delete_face(&id).await?;
             if ctx.json {
-                return Ok(json(&f));
+                {
+                    json(&f);
+                    return Ok(());
+                }
             }
             println!("deleted {}", f.id);
         }
@@ -739,7 +774,10 @@ async fn gallery(ctx: &Ctx, cmd: GalleryCmd) -> anyhow::Result<()> {
         GalleryCmd::Ls => {
             let gs = c.galleries().await?;
             if ctx.json {
-                return Ok(json(&gs));
+                {
+                    json(&gs);
+                    return Ok(());
+                }
             }
             table(&GALLERY_HEADERS, &gallery_rows(&gs));
         }
@@ -750,9 +788,8 @@ async fn gallery(ctx: &Ctx, cmd: GalleryCmd) -> anyhow::Result<()> {
             let g = c.gallery(&gallery).await?;
             let members = c.identities(None, Some(&g.id), Some(1000), None).await?;
             if ctx.json {
-                return Ok(json(
-                    &serde_json::json!({"gallery": g, "members": members.items}),
-                ));
+                json(&serde_json::json!({"gallery": g, "members": members.items}));
+                return Ok(());
             }
             show(&g);
             if let Some(cal) = &g.calibration {
@@ -764,7 +801,10 @@ async fn gallery(ctx: &Ctx, cmd: GalleryCmd) -> anyhow::Result<()> {
         GalleryCmd::Rm { gallery } => {
             let g = c.delete_gallery(&gallery).await?;
             if ctx.json {
-                return Ok(json(&g));
+                {
+                    json(&g);
+                    return Ok(());
+                }
             }
             println!(
                 "deleted gallery {} ({} members kept as identities)",
@@ -806,7 +846,10 @@ async fn model(ctx: &Ctx, cmd: ModelCmd) -> anyhow::Result<()> {
         ModelCmd::Ls => {
             let m = c.models().await?;
             if ctx.json {
-                return Ok(json(&m));
+                {
+                    json(&m);
+                    return Ok(());
+                }
             }
             let rows: Vec<Vec<String>> = m
                 .models
@@ -870,9 +913,10 @@ async fn model(ctx: &Ctx, cmd: ModelCmd) -> anyhow::Result<()> {
             }
             let reloaded = c.reload_models().await.is_ok();
             if ctx.json {
-                return Ok(json(
+                json(
                     &serde_json::json!({"dir": dir, "models": report, "daemon_reloaded": reloaded}),
-                ));
+                );
+                return Ok(());
             }
             if reloaded {
                 println!("openbrd reloaded the models");
@@ -881,7 +925,10 @@ async fn model(ctx: &Ctx, cmd: ModelCmd) -> anyhow::Result<()> {
         ModelCmd::Activate { id } => {
             let job = c.activate_model(&id).await?;
             if ctx.json {
-                return Ok(json(&job));
+                {
+                    json(&job);
+                    return Ok(());
+                }
             }
             match job {
                 Some(j) => println!("{id} is active; re-embedding stored faces in job {}", j.id),
@@ -891,7 +938,10 @@ async fn model(ctx: &Ctx, cmd: ModelCmd) -> anyhow::Result<()> {
         ModelCmd::Reload => {
             let m = c.reload_models().await?;
             if ctx.json {
-                return Ok(json(&m));
+                {
+                    json(&m);
+                    return Ok(());
+                }
             }
             if let Some(e) = m.engine {
                 println!("loaded: {} + {}", e.detector, e.recognizer);
@@ -936,14 +986,20 @@ async fn job(ctx: &Ctx, cmd: JobCmd) -> anyhow::Result<()> {
         JobCmd::Ls { limit } => {
             let jobs = c.jobs(Some(limit)).await?;
             if ctx.json {
-                return Ok(json(&jobs));
+                {
+                    json(&jobs);
+                    return Ok(());
+                }
             }
             table(&JOB_HEADERS, &job_rows(&jobs));
         }
         JobCmd::Show { id } => {
             let j = c.job(&id).await?;
             if ctx.json {
-                return Ok(json(&j));
+                {
+                    json(&j);
+                    return Ok(());
+                }
             }
             table(&JOB_HEADERS, &job_rows(std::slice::from_ref(&j)));
             if let Some(r) = &j.result {
@@ -969,7 +1025,10 @@ async fn job(ctx: &Ctx, cmd: JobCmd) -> anyhow::Result<()> {
         JobCmd::Cancel { id } => {
             let j = c.cancel_job(&id).await?;
             if ctx.json {
-                return Ok(json(&j));
+                {
+                    json(&j);
+                    return Ok(());
+                }
             }
             println!("cancelling {}", j.id);
         }
