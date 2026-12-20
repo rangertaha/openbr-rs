@@ -943,6 +943,62 @@
     ]
    }
   },
+  "/v1/faces/{id}/candidates": {
+   "get": {
+    "summary": "Closest identities to a stored face, from its stored embedding",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FaceCandidates"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "gallery",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "k",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 5
+      }
+     }
+    ]
+   }
+  },
   "/v1/faces/{id}/review": {
    "post": {
     "summary": "Confirm or reject a recommended identity",
@@ -2643,6 +2699,38 @@
       ]
      }
     ]
+   },
+   "FaceCandidates": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "string"
+     },
+     "face_id": {
+      "type": "string"
+     },
+     "gallery": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "thresholds": {
+      "$ref": "#/components/schemas/Thresholds"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      }
+     }
+    }
    },
    "ReviewRequest": {
     "type": "object",

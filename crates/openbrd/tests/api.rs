@@ -622,3 +622,41 @@ async fn daemon_not_running_is_reported() {
     let c = Client::new("/nonexistent/dir/openbr.sock");
     assert!(c.health().await.unwrap_err().is_unreachable());
 }
+
+#[tokio::test]
+async fn stored_faces_get_candidates_without_the_image() {
+    let (_d, c) = daemon().await;
+    let ada = person(&c, "Ada", &["watch"], &[(1, 0), (1, 1)]).await;
+    person(&c, "Bob", &[], &[(2, 0)]).await;
+
+    let r = c
+        .recognize(&RecognizeRequest::new(img(1, 4)))
+        .await
+        .unwrap();
+    let face = r.faces[0].face_id.clone().unwrap();
+    let fc = c.face_candidates(&face, None, Some(3)).await.unwrap();
+    assert_eq!(fc.face_id, face);
+    assert_eq!(fc.model, "stub");
+    assert_eq!(fc.decision, Decision::Match);
+    assert_eq!(fc.candidates.len(), 2);
+    assert_eq!(fc.candidates[0].identity_id, ada.id);
+    assert_eq!(fc.candidates[0].score, r.faces[0].candidates[0].score);
+
+    let scoped = c.face_candidates(&face, Some("watch"), None).await.unwrap();
+    assert_eq!(scoped.gallery.as_deref(), Some("watch"));
+    assert_eq!(scoped.candidates.len(), 1);
+
+    let (status, _) = api_code(c.face_candidates(&face, None, Some(0)).await.unwrap_err());
+    assert_eq!(status, 400);
+    let (status, _) = api_code(
+        c.face_candidates("face_nope", None, None)
+            .await
+            .unwrap_err(),
+    );
+    assert_eq!(status, 404);
+    let log = c
+        .audit(None, Some("face.candidates"), Some(&face), None)
+        .await
+        .unwrap();
+    assert_eq!(log.len(), 2);
+}

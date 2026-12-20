@@ -429,6 +429,21 @@ impl Client {
         .await
     }
 
+    /// `GET /v1/faces/{id}/candidates`: identities closest to a stored face.
+    pub async fn face_candidates(
+        &self,
+        id: &str,
+        gallery: Option<&str>,
+        k: Option<usize>,
+    ) -> Result<FaceCandidates, ClientError> {
+        let qs = query(&[
+            ("gallery", gallery.map(str::to_string)),
+            ("k", k.map(|v| v.to_string())),
+        ]);
+        self.get(&format!("/faces/{}/candidates{qs}", encode(id)))
+            .await
+    }
+
     /// `POST /v1/faces/{id}/review`.
     pub async fn review(
         &self,

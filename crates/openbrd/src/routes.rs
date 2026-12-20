@@ -50,6 +50,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/faces/{id}", get(get_face).delete(delete_face))
         .route("/v1/faces/{id}/crop", get(face_crop))
         .route("/v1/faces/{id}/source", get(face_source))
+        .route("/v1/faces/{id}/candidates", get(face_candidates))
         .route("/v1/faces/{id}/review", post(review))
         .route("/v1/galleries", get(list_galleries).post(create_gallery))
         .route(
@@ -391,6 +392,49 @@ async fn face_crop(State(s): State<AppState>, Path(id): Path<String>) -> ApiResu
 async fn face_source(State(s): State<AppState>, Path(id): Path<String>) -> ApiResult<Response> {
     let (mime, data) = s.store.face_source(&id)?;
     Ok(([(header::CONTENT_TYPE, mime)], data).into_response())
+}
+
+#[derive(Deserialize)]
+struct CandidatesQuery {
+    gallery: Option<String>,
+    k: Option<usize>,
+}
+
+async fn face_candidates(
+    State(s): State<AppState>,
+    ctx: Ctx,
+    Path(id): Path<String>,
+    Query(q): Query<CandidatesQuery>,
+) -> ApiResult<Json<api::FaceCandidates>> {
+    let k = q.k.unwrap_or(5);
+    if !(1..=100).contains(&k) {
+        return Err(ApiError::bad_request("k must be 1 to 100"));
+    }
+    let face = s.store.face(&id)?;
+    let scope = s.scope(q.gallery.as_deref())?;
+    let candidates = match s.store.embedding(&id, &scope.model)? {
+        Some(e) => crate::state::to_candidates(rank(&e, &scope.candidates, k, &scope.thresholds)),
+        None => Vec::new(),
+    };
+    s.audit(
+        &ctx,
+        "face.candidates",
+        &id,
+        &face.source.name,
+        json!({
+            "gallery": q.gallery,
+            "top": candidates.first().map(|c| json!({"identity_id": c.identity_id, "score": c.score})),
+        }),
+    );
+    Ok(Json(api::FaceCandidates {
+        schema_version: api::SCHEMA_VERSION.into(),
+        face_id: id,
+        gallery: q.gallery,
+        model: scope.model,
+        thresholds: scope.thresholds.to_api(),
+        decision: crate::state::best_decision(&candidates),
+        candidates,
+    }))
 }
 
 async fn review(

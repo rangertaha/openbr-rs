@@ -141,7 +141,7 @@ curl -s --unix-socket /run/openbr/openbr.sock http://openbr/v1/recognize \
 | Service | `GET /health`, `GET /openapi.json`, `GET /models`, `POST /models/reload`, `POST /models/{id}/activate` |
 | Recognition | `POST /detect`, `POST /compare`, `POST /recognize`, `POST /recognize/video` |
 | Identities | `GET,POST /identities`, `GET,PATCH,DELETE /identities/{id}`, `POST /identities/{id}/merge`, `POST /identities/{id}/enroll`, `POST /identities/{id}/faces`, `DELETE /identities/{id}/faces/{face}` |
-| Faces | `GET /faces`, `GET,DELETE /faces/{id}`, `GET /faces/{id}/crop`, `GET /faces/{id}/source`, `POST /faces/{id}/review` |
+| Faces | `GET /faces`, `GET,DELETE /faces/{id}`, `GET /faces/{id}/crop`, `GET /faces/{id}/source`, `GET /faces/{id}/candidates`, `POST /faces/{id}/review` |
 | Galleries | `GET,POST /galleries`, `GET,PATCH,DELETE /galleries/{id}`, `POST /galleries/{id}/members`, `DELETE /galleries/{id}/members/{identity}` |
 | Jobs | `GET,POST /jobs`, `GET /jobs/{id}`, `POST /jobs/{id}/cancel`, `GET /jobs/{id}/events` (`follow=true` streams NDJSON, or server-sent events with `Accept: text/event-stream`) |
 | Audit | `GET /audit` |

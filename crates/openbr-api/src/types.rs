@@ -790,6 +790,28 @@ pub enum JobRequest {
     Reembed {},
 }
 
+/// `GET /v1/faces/{id}/candidates`: the closest identities to a stored
+/// face, searched with its stored embedding (no image needed).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FaceCandidates {
+    /// Response schema version.
+    #[serde(default = "schema_version")]
+    pub schema_version: String,
+    /// The face.
+    pub face_id: String,
+    /// Gallery searched, if any.
+    pub gallery: Option<String>,
+    /// Recognizer used.
+    pub model: String,
+    /// Thresholds used.
+    pub thresholds: Thresholds,
+    /// The best candidate's decision (`no_match` without candidates).
+    pub decision: Decision,
+    /// Best first; empty when the face has no embedding for the active
+    /// recognizer.
+    pub candidates: Vec<Candidate>,
+}
+
 /// Operator decisions on a recommended match.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
