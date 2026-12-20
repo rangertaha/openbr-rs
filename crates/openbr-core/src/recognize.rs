@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::detect::Face;
 use crate::embedding::Embedding;
+use crate::pose::HeadPose;
 
 pub use openbr_api::Decision;
 
@@ -136,21 +137,40 @@ pub fn rank<K: Clone>(
         .collect()
 }
 
-/// A quality score in `[0, 1]` for picking the best face of a track and
-/// flagging poor enrollments: detector confidence, times a size factor
-/// (full at 80 pixels tall), times a frontal factor from how centered the
-/// nose is between the eyes.
-pub fn quality(face: &Face) -> f32 {
-    let size = (face.bbox.height.min(face.bbox.width) / 80.0).clamp(0.0, 1.0);
-    let [re, le, nose, _, _] = face.landmarks;
-    let eye_dx = le.x - re.x;
-    let frontal = if eye_dx.abs() > 1.0 {
-        let mid = (re.x + le.x) / 2.0;
-        (1.0 - ((nose.x - mid) / eye_dx).abs() * 2.0).clamp(0.0, 1.0)
-    } else {
-        0.0
+/// Sharpness of an aligned crop in `[0, 1)`: the variance of a 3x3
+/// Laplacian over the gray image, mapped by `v / (v + 100)`.
+pub fn sharpness(crop: &image::RgbImage) -> f32 {
+    let (w, h) = crop.dimensions();
+    if w < 3 || h < 3 {
+        return 0.0;
+    }
+    let gray = |x: u32, y: u32| {
+        let p = crop.get_pixel(x, y);
+        0.299 * p[0] as f64 + 0.587 * p[1] as f64 + 0.114 * p[2] as f64
     };
-    let q = face.score.clamp(0.0, 1.0) * size * (0.5 + 0.5 * frontal);
+    let (mut sum, mut sum2, mut n) = (0f64, 0f64, 0f64);
+    for y in 1..h - 1 {
+        for x in 1..w - 1 {
+            let l = gray(x - 1, y) + gray(x + 1, y) + gray(x, y - 1) + gray(x, y + 1)
+                - 4.0 * gray(x, y);
+            sum += l;
+            sum2 += l * l;
+            n += 1.0;
+        }
+    }
+    let var = (sum2 / n - (sum / n).powi(2)).max(0.0);
+    (var / (var + 100.0)) as f32
+}
+
+/// A quality score in `[0, 1]` for picking a track's best face and
+/// flagging poor enrollments: detector confidence, times a size factor
+/// (full at 80 pixels), times a frontal factor from the head pose (falling
+/// to its floor at 60 degrees off axis), times a sharpness factor.
+pub fn quality(face: &Face, pose: Option<HeadPose>, sharpness: f32) -> f32 {
+    let size = (face.bbox.height.min(face.bbox.width) / 80.0).clamp(0.0, 1.0);
+    let frontal = pose.map_or(0.5, |p| (1.0 - p.off_axis() / 60.0).clamp(0.0, 1.0));
+    let sharp = sharpness.clamp(0.0, 1.0);
+    let q = face.score.clamp(0.0, 1.0) * size * (0.4 + 0.6 * frontal) * (0.5 + 0.5 * sharp);
     if q.is_finite() { q } else { 0.0 }
 }
 
@@ -207,28 +227,38 @@ mod tests {
     }
 
     #[test]
-    fn quality_prefers_big_frontal_faces() {
-        let lm = [
-            Point::new(30.0, 40.0),
-            Point::new(70.0, 40.0),
-            Point::new(50.0, 60.0),
-            Point::new(35.0, 80.0),
-            Point::new(65.0, 80.0),
-        ];
-        let frontal = Face {
+    fn quality_prefers_big_frontal_sharp_faces() {
+        let face = Face {
             bbox: Rect::new(0.0, 0.0, 100.0, 120.0),
             score: 0.95,
-            landmarks: lm,
+            landmarks: [Point::default(); 5],
         };
-        let mut turned = frontal;
-        turned.landmarks[2].x = 68.0;
-        let mut small = frontal;
+        let frontal = Some(HeadPose::default());
+        let turned = Some(HeadPose {
+            yaw: 45.0,
+            ..Default::default()
+        });
+        let mut small = face;
         small.bbox.width = 20.0;
-        assert!(quality(&frontal) > quality(&turned));
-        assert!(quality(&frontal) > quality(&small));
-        assert!((quality(&frontal) - 0.95).abs() < 1e-6);
-        let mut flat = frontal;
-        flat.landmarks = [Point::new(1.0, 1.0); 5];
-        assert!(quality(&flat) < quality(&frontal));
+        assert!(quality(&face, frontal, 0.9) > quality(&face, turned, 0.9));
+        assert!(quality(&face, frontal, 0.9) > quality(&small, frontal, 0.9));
+        assert!(quality(&face, frontal, 0.9) > quality(&face, frontal, 0.1));
+        assert!((quality(&face, frontal, 1.0) - 0.95).abs() < 1e-6);
+        assert!(quality(&face, None, 1.0) < quality(&face, frontal, 1.0));
+    }
+
+    #[test]
+    fn sharpness_rises_with_detail() {
+        let flat = image::RgbImage::from_pixel(32, 32, image::Rgb([90, 90, 90]));
+        let checker = image::RgbImage::from_fn(32, 32, |x, y| {
+            if (x + y) % 2 == 0 {
+                image::Rgb([0, 0, 0])
+            } else {
+                image::Rgb([255, 255, 255])
+            }
+        });
+        assert_eq!(sharpness(&flat), 0.0);
+        assert!(sharpness(&checker) > 0.9);
+        assert_eq!(sharpness(&image::RgbImage::new(2, 2)), 0.0);
     }
 }

@@ -46,6 +46,11 @@ impl From<&Face> for openbr_api::DetectedFace {
             },
             score: f.score,
             landmarks: f.landmarks.map(|p| openbr_api::Point { x: p.x, y: p.y }),
+            pose: crate::pose::estimate(&f.landmarks).map(|p| openbr_api::HeadPose {
+                yaw: p.yaw,
+                pitch: p.pitch,
+                roll: p.roll,
+            }),
         }
     }
 }

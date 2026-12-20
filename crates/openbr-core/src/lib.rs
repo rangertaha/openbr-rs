@@ -34,6 +34,7 @@ pub mod image;
 pub mod models;
 #[cfg(feature = "onnx")]
 pub mod onnx;
+pub mod pose;
 pub mod recognize;
 pub mod store;
 pub mod track;

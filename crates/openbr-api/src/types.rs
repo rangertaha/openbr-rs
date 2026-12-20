@@ -43,8 +43,21 @@ pub struct BBox {
     pub height: f32,
 }
 
-/// A detected face: box, detector score and five landmarks (eyes, nose
-/// tip, mouth corners).
+/// Head pose in degrees, estimated from the five landmarks and an average
+/// face: an estimate, not a 3D measurement. Yaw is positive when the face
+/// turns toward the image's right, pitch when it tilts up, roll clockwise.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub struct HeadPose {
+    /// Degrees.
+    pub yaw: f32,
+    /// Degrees.
+    pub pitch: f32,
+    /// Degrees.
+    pub roll: f32,
+}
+
+/// A detected face: box, detector score, five landmarks (eyes, nose tip,
+/// mouth corners) and the head pose estimated from them.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct DetectedFace {
     /// Bounding box.
@@ -53,6 +66,9 @@ pub struct DetectedFace {
     pub score: f32,
     /// The five landmarks.
     pub landmarks: [Point; 5],
+    /// Head pose, when the landmarks allow an estimate.
+    #[serde(default)]
+    pub pose: Option<HeadPose>,
 }
 
 /// An image: uploaded bytes or a file the daemon can read.
@@ -263,6 +279,9 @@ pub struct EnrollRequest {
     /// Name to record as the source (a file name, say).
     #[serde(default)]
     pub source_name: Option<String>,
+    /// Enroll even if the face is turned past the daemon's pose limits.
+    #[serde(default)]
+    pub allow_turned: bool,
 }
 
 /// Where a face came from.
@@ -297,6 +316,8 @@ pub struct Face {
     pub landmarks: [Point; 5],
     /// Detector score.
     pub det_score: f32,
+    /// Head pose estimate.
+    pub pose: Option<HeadPose>,
     /// Quality in `[0, 1]`.
     pub quality: f32,
     /// Recognizer ids it has embeddings for.
@@ -318,6 +339,9 @@ pub struct EnrollResponse {
     pub identity: Identity,
     /// The new face.
     pub face: Face,
+    /// Problems that didn't stop the enrollment, such as a turned face.
+    #[serde(default)]
+    pub warnings: Vec<String>,
 }
 
 /// A page of results.
@@ -893,7 +917,8 @@ mod tests {
             "type": "track", "track": 1, "face_id": null, "first_ms": 0, "last_ms": 500,
             "detections": 2, "quality": 0.5, "best_ms": 0, "decision": "possible", "candidates": [],
             "face": {"bbox": {"x": 0, "y": 0, "width": 1, "height": 1}, "score": 0.9,
-                     "landmarks": [{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0}]}
+                     "landmarks": [{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0},{"x":0,"y":0}],
+                     "pose": {"yaw": 10, "pitch": -5, "roll": 0}}
         }))
         .unwrap();
         assert!(matches!(

@@ -735,6 +735,7 @@ impl Store {
                 bbox: api::BBox::default(),
                 score: 0.0,
                 landmarks: [api::Point::default(); 5],
+                pose: None,
             });
         let mut st =
             c.prepare_cached("SELECT model_id FROM embeddings WHERE face_id=?1 ORDER BY model_id")?;
@@ -754,6 +755,7 @@ impl Store {
             bbox: det.bbox,
             landmarks: det.landmarks,
             det_score: det.score,
+            pose: det.pose,
             quality: r.get::<_, f64>(9)? as f32,
             models,
             outlier: r.get::<_, i64>(10)? != 0,
@@ -958,21 +960,16 @@ impl Store {
         .ok_or_else(|| Error::NotFound(format!("stored source for face {id}")))
     }
 
-    /// Faces lacking an embedding for `model`: `(id, crop PNG)`, at most
-    /// `limit`.
-    pub fn faces_without_embedding(
-        &self,
-        model: &str,
-        limit: u64,
-    ) -> Result<Vec<(String, Vec<u8>)>> {
+    /// Ids of faces lacking an embedding for `model`, oldest first.
+    pub fn faces_without_embedding(&self, model: &str) -> Result<Vec<String>> {
         let c = self.c();
         let mut st = c
             .prepare(
-                "SELECT id, crop FROM faces WHERE id NOT IN (SELECT face_id FROM embeddings WHERE model_id=?1)
-                 ORDER BY created, id LIMIT ?2",
+                "SELECT id FROM faces WHERE id NOT IN (SELECT face_id FROM embeddings WHERE model_id=?1)
+                 ORDER BY created, id",
             )
             .map_err(db)?;
-        st.query_map(params![model, limit as i64], |r| Ok((r.get(0)?, r.get(1)?)))
+        st.query_map(params![model], |r| r.get(0))
             .map_err(db)?
             .collect::<rusqlite::Result<_>>()
             .map_err(db)
@@ -1846,6 +1843,11 @@ mod tests {
             },
             score: 0.9,
             landmarks: [api::Point { x: 1.0, y: 1.0 }; 5],
+            pose: Some(api::HeadPose {
+                yaw: 12.0,
+                pitch: 0.0,
+                roll: 0.0,
+            }),
         }
     }
 
@@ -1967,6 +1969,7 @@ mod tests {
         let f3 = add_face(&s, Some(&b.id), &[1.0, 1.0]);
         assert_eq!(f1.identity_name.as_deref(), Some("a"));
         assert_eq!(f1.models, vec!["m1"]);
+        assert_eq!(f1.pose.unwrap().yaw, 12.0);
         assert_eq!(s.faces(None, true, None, None).unwrap().total, 1);
         s.set_face_identity(std::slice::from_ref(&f2.id), Some(&a.id))
             .unwrap();
@@ -2063,7 +2066,7 @@ mod tests {
         assert!(s.face(&fa.id).unwrap().outlier);
         assert_eq!(s.count_without_embedding("m2").unwrap(), 2);
         s.set_embedding(&fa.id, "m2", &emb(&[1.0])).unwrap();
-        assert_eq!(s.faces_without_embedding("m2", 10).unwrap().len(), 1);
+        assert_eq!(s.faces_without_embedding("m2").unwrap().len(), 1);
         assert!(s.embedding(&fa.id, "m2").unwrap().is_some());
     }
 
