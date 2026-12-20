@@ -660,3 +660,34 @@ async fn stored_faces_get_candidates_without_the_image() {
         .unwrap();
     assert_eq!(log.len(), 2);
 }
+
+#[tokio::test]
+async fn uploaded_videos_keep_their_name() {
+    let (dir, c) = daemon().await;
+    let Some(video) = two_person_video(dir.path(), 1, 2) else {
+        eprintln!("skipped: ffmpeg not available");
+        return;
+    };
+    let bytes = std::fs::read(&video).unwrap();
+    let mut req = VideoRequest::new(VideoInput::from_bytes(&bytes));
+    req.source_name = Some("lobby.avi".into());
+    let job = c.recognize_video(&req).await.unwrap();
+    assert_eq!(job.params["source"], "lobby.avi");
+    let j = wait_job(&c, &job.id).await;
+    assert_eq!(j.state, JobState::Succeeded);
+    let faces = c.faces(None, true, None, None).await.unwrap();
+    assert!(!faces.items.is_empty());
+    assert!(faces.items.iter().all(|f| f.source.name == "lobby.avi"));
+    let log = c
+        .audit(None, Some("recognize_video"), Some(&job.id), None)
+        .await
+        .unwrap();
+    assert_eq!(log[0].source, "lobby.avi");
+
+    let job = c
+        .recognize_video(&VideoRequest::new(VideoInput::from_bytes(&bytes)))
+        .await
+        .unwrap();
+    assert_eq!(job.params["source"], "upload");
+    wait_job(&c, &job.id).await;
+}

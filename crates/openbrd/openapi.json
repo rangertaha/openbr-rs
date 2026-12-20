@@ -2424,6 +2424,12 @@
      "store": {
       "type": "boolean",
       "default": true
+     },
+     "source_name": {
+      "type": [
+       "string",
+       "null"
+      ]
      }
     },
     "required": [

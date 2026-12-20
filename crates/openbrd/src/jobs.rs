@@ -167,11 +167,14 @@ impl AppState {
                 tokio::fs::write(&path, &bytes)
                     .await
                     .map_err(|e| ApiError::internal(format!("{}: {e}", path.display())))?;
-                (
-                    path.to_string_lossy().into_owned(),
-                    "upload".to_string(),
-                    Some(path),
-                )
+                let name = req
+                    .source_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|n| !n.is_empty())
+                    .unwrap_or("upload")
+                    .to_string();
+                (path.to_string_lossy().into_owned(), name, Some(path))
             }
         };
         let source = match VideoSource::parse(&src) {

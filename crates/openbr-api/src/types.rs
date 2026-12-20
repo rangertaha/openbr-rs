@@ -601,6 +601,10 @@ pub struct VideoRequest {
     /// Store each track's best face for review (default true).
     #[serde(default = "yes")]
     pub store: bool,
+    /// Name to record as the source of an uploaded video (a file name,
+    /// say); paths and URLs are recorded as given.
+    #[serde(default)]
+    pub source_name: Option<String>,
 }
 
 impl VideoRequest {
@@ -613,6 +617,7 @@ impl VideoRequest {
             fps: default_fps(),
             max_frames: None,
             store: true,
+            source_name: None,
         }
     }
 }
