@@ -16,6 +16,9 @@ All notable changes to this project are documented in this file. The format is b
 - `openbr`, the operator command line client, with tables or `--json`, a man page and bash, zsh and fish completions.
 - `openbr-mcp`, an MCP server over stdio with 11 tools for agents.
 - `openbr-api`, the shared request and response types and an async Unix socket client.
+- `openbr-desktop`, a Tauri desktop app for recognition in photos, videos and streams, identities, the review queue, galleries, models, jobs and the audit log (`make desktop`, `make desktop-deb`).
+- `GET /v1/faces/{id}/candidates`: the closest identities to a stored face, from its stored embedding, for review.
+- `source_name` on video requests, so uploaded videos keep their file name in the audit log and on their faces.
 - Hardened systemd units, a default configuration and a Debian package (`make deb`).
 - LFW benchmark (`make bench`, local only).
 

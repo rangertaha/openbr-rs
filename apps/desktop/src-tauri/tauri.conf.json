@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "openbr-desktop",
+  "mainBinaryName": "openbr-desktop",
+  "version": "0.1.0",
+  "identifier": "io.github.rangertaha.openbr",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "openbr",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 900,
+        "minHeight": 600,
+        "dragDropEnabled": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob: openbr: http://openbr.localhost; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["deb", "appimage"],
+    "category": "Utility",
+    "shortDescription": "Face recognition desktop for openbrd",
+    "longDescription": "A desktop app for openbrd, the openbr-rs face recognition service: recognize faces in photos, videos and streams, manage identities and galleries, work the review queue, follow jobs and read the audit log. It talks to openbrd over its Unix socket.",
+    "publisher": "Rangertaha",
+    "copyright": "Copyright (C) 2026 Rangertaha",
+    "license": "GPL-3.0-or-later",
+    "licenseFile": "../../../LICENSE",
+    "homepage": "https://github.com/rangertaha/openbr-rs",
+    "icon": [
+      "icons/32x32.png",
+      "icons/64x64.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "linux": {
+      "deb": {
+        "section": "misc",
+        "recommends": ["openbr"]
+      }
+    }
+  }
+}
