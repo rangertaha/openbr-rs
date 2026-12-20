@@ -882,6 +882,13 @@ impl Store {
     pub fn delete_face(&self, id: &str) -> Result<api::Face> {
         let c = self.c();
         let before = Self::face_row(&c, id)?;
+        if let Some(iid) = &before.identity_id {
+            c.execute(
+                "UPDATE identities SET updated=?2 WHERE id=?1",
+                params![iid, now_ms()],
+            )
+            .map_err(db)?;
+        }
         c.execute("DELETE FROM faces WHERE id=?1", [id])
             .map_err(db)?;
         c.execute(
@@ -901,6 +908,11 @@ impl Store {
         }
         let now = now_ms();
         for f in face_ids {
+            tx.execute(
+                "UPDATE identities SET updated=?2 WHERE id=(SELECT identity_id FROM faces WHERE id=?1)",
+                params![f, now],
+            )
+            .map_err(db)?;
             let n = tx
                 .execute(
                     "UPDATE faces SET identity_id=?2, outlier=0, updated=?3 WHERE id=?1",
@@ -1057,7 +1069,8 @@ impl Store {
             .prepare(
                 "SELECT f.identity_id, e.vector FROM faces f JOIN embeddings e ON e.face_id=f.id
                  WHERE e.model_id=?1 AND f.identity_id IS NOT NULL AND f.outlier=0
-                 UNION ALL SELECT identity_id, vector FROM prototypes WHERE model_id=?1",
+                 UNION ALL SELECT p.identity_id, p.vector FROM prototypes p JOIN identities i ON i.id=p.identity_id
+                 WHERE p.model_id=?1 AND p.updated >= i.updated",
             )
             .map_err(db)?;
         let rows = st

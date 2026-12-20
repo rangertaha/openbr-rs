@@ -114,6 +114,13 @@ impl Tracker {
     /// Adds one frame's detections. Each detection joins the open track it
     /// fits best (overlap plus similarity, greedily) or starts a new one.
     pub fn update(&mut self, frame: u64, ms: u64, detections: Vec<Detection>) -> Update {
+        let mut out = Update::default();
+        let gap = self.params.max_gap;
+        let (ended, active): (Vec<Track>, Vec<Track>) = std::mem::take(&mut self.active)
+            .into_iter()
+            .partition(|t| frame.saturating_sub(t.last_frame) > gap);
+        self.active = active;
+        out.ended = ended;
         let mut pairs: Vec<(f32, usize, usize)> = Vec::new();
         for (ti, t) in self.active.iter().enumerate() {
             let te = t.embedding();
@@ -134,7 +141,6 @@ impl Tracker {
                 det_track[di] = Some(ti);
             }
         }
-        let mut out = Update::default();
         for (d, ti) in detections.into_iter().zip(det_track) {
             match ti {
                 Some(ti) => {
@@ -174,12 +180,6 @@ impl Tracker {
                 }
             }
         }
-        let gap = self.params.max_gap;
-        let (ended, active): (Vec<Track>, Vec<Track>) = std::mem::take(&mut self.active)
-            .into_iter()
-            .partition(|t| frame.saturating_sub(t.last_frame) > gap);
-        self.active = active;
-        out.ended = ended;
         out
     }
 
@@ -256,6 +256,10 @@ mod tests {
         assert_eq!(u.ended[0].last_frame, 1);
         assert_eq!(t.active().len(), 1);
         assert!(t.get(1).is_some());
+        // A new face where an expired track was starts its own track.
+        let u = t.update(9, 900, vec![det(8.0, &[0.0, 1.0], 0.5)]);
+        assert_eq!(u.ended.len(), 1);
+        assert_eq!(u.started.len(), 1);
     }
 
     #[test]

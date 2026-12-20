@@ -2,7 +2,6 @@
 
 use image::RgbImage;
 use image::imageops::{self, FilterType};
-use serde::{Deserialize, Serialize};
 
 use crate::align::REFERENCE_112;
 use crate::detect::Face;
@@ -10,20 +9,8 @@ use crate::embedding::Embedding;
 use crate::geometry::{Point, Rect};
 use crate::{Error, Result};
 
-/// What an engine is and how to read its scores.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct EngineInfo {
-    /// Detector name.
-    pub detector: String,
-    /// Recognizer name; galleries record it so embeddings from different
-    /// recognizers are never mixed.
-    pub recognizer: String,
-    /// Embedding size.
-    pub dim: usize,
-    /// Cosine similarity at or above which two faces are taken to be the
-    /// same person.
-    pub match_threshold: f32,
-}
+/// What an engine is and how to read its scores (the API type).
+pub use openbr_api::EngineInfo;
 
 /// Finds faces and turns them into embeddings.
 ///
