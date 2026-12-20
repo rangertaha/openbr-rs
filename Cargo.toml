@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/openbr-core"]
+members = ["crates/openbr-core", "crates/openbr-api"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,7 +13,7 @@ readme = "README.md"
 
 [workspace.dependencies]
 openbr-core = { path = "crates/openbr-core", version = "0.1.0", default-features = false }
-openbr-client = { path = "crates/openbr-client", version = "0.1.0" }
+openbr-api = { path = "crates/openbr-api", version = "0.1.0", default-features = false }
 openbrd = { path = "crates/openbrd", version = "0.1.0", default-features = false }
 anyhow = "1"
 base64 = "0.22"

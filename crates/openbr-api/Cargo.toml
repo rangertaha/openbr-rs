@@ -1,0 +1,28 @@
+[package]
+name = "openbr-api"
+description = "Request and response types and a Unix socket client for the openbrd API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords = ["face", "recognition", "biometrics", "api", "client"]
+categories = ["api-bindings"]
+
+[features]
+default = ["client"]
+# The async client over the Unix socket. Off, only the serde types remain.
+client = ["dep:tokio", "dep:hyper", "dep:hyper-util", "dep:http-body-util", "dep:bytes", "dep:thiserror"]
+
+[dependencies]
+base64.workspace = true
+bytes = { version = "1", optional = true }
+http-body-util = { version = "0.1", optional = true }
+hyper = { version = "1", features = ["client", "http1"], optional = true }
+hyper-util = { version = "0.1", features = ["tokio"], optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
