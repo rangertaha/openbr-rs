@@ -1,0 +1,39 @@
+[package]
+name = "openbrd"
+description = "Face recognition service for people and agents: identities, galleries, image and video recognition over a Unix socket"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords = ["face", "recognition", "biometrics", "daemon", "systemd"]
+categories = ["computer-vision", "web-programming::http-server"]
+
+[features]
+default = ["onnx"]
+# The YuNet and SFace engine. Without it the daemon only runs the stub engine.
+onnx = ["openbr-core/onnx"]
+
+[dependencies]
+anyhow.workspace = true
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json", "query", "multipart"] }
+base64.workspace = true
+clap.workspace = true
+clap_mangen.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+libc = "0.2"
+openbr-api.workspace = true
+openbr-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+[dev-dependencies]
+openbr-api = { workspace = true, features = ["client"] }
+tempfile.workspace = true

@@ -1,0 +1,2777 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "openbrd",
+  "version": "1",
+  "license": {
+   "name": "GPL-3.0-or-later",
+   "identifier": "GPL-3.0-or-later"
+  },
+  "description": "Face recognition service on a Unix socket (default /run/openbr/openbr.sock). Routes are versioned under /v1: fields may be added, never renamed or removed. Clients may send X-Openbr-Client and X-Openbr-Operator headers for the audit log."
+ },
+ "servers": [
+  {
+   "url": "http://localhost",
+   "description": "over the Unix socket"
+  }
+ ],
+ "paths": {
+  "/v1/health": {
+   "get": {
+    "summary": "Daemon status, engine and counts",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Health"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/openapi.json": {
+   "get": {
+    "summary": "This document",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/models": {
+   "get": {
+    "summary": "Model registry and loaded engine",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Models"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/models/reload": {
+   "post": {
+    "summary": "Load the active models again (after openbr models fetch)",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Models"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/models/{id}/activate": {
+   "post": {
+    "summary": "Make a model active; a new recognizer starts a re-embed job",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "oneOf": [
+          {
+           "$ref": "#/components/schemas/Job"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/detect": {
+   "post": {
+    "summary": "Detect faces with landmarks and head pose",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DetectResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DetectRequest"
+       }
+      },
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "description": "File fields become base64 images; text fields are JSON values or strings."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/compare": {
+   "post": {
+    "summary": "Compare the largest faces of two images",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CompareResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompareRequest"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/recognize": {
+   "post": {
+    "summary": "Recommend identities for every face in an image",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecognizeResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RecognizeRequest"
+       }
+      },
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "description": "File fields become base64 images; text fields are JSON values or strings."
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/recognize/video": {
+   "post": {
+    "summary": "Start a video or stream recognition job",
+    "responses": {
+     "202": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "description": "Follow results with GET /v1/jobs/{id}/events?follow=true.",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/VideoRequest"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/identities": {
+   "get": {
+    "summary": "List or search identities",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdentityPage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "gallery",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create an identity",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewIdentity"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/identities/{id}": {
+   "get": {
+    "summary": "Get an identity",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "summary": "Update an identity",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IdentityPatch"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "delete": {
+    "summary": "Delete an identity; its faces become unassigned",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/identities/{id}/merge": {
+   "post": {
+    "summary": "Merge other identities into this one",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MergeRequest"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/identities/{id}/enroll": {
+   "post": {
+    "summary": "Enroll the largest face of an image",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnrollResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnrollRequest"
+       }
+      },
+      "multipart/form-data": {
+       "schema": {
+        "type": "object",
+        "description": "File fields become base64 images; text fields are JSON values or strings."
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/identities/{id}/faces": {
+   "post": {
+    "summary": "Attach existing faces",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AttachFaces"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/identities/{id}/faces/{face}": {
+   "delete": {
+    "summary": "Detach a face",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Identity"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "face",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/faces": {
+   "get": {
+    "summary": "List faces",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FacePage"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "identity",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "unassigned",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/faces/{id}": {
+   "get": {
+    "summary": "Get a face",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Face"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "delete": {
+    "summary": "Delete a face",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Face"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/faces/{id}/crop": {
+   "get": {
+    "summary": "Aligned 112x112 face crop",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "image/png": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/faces/{id}/source": {
+   "get": {
+    "summary": "Stored source image or video frame",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "image/*": {
+        "schema": {
+         "type": "string",
+         "format": "binary"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/faces/{id}/review": {
+   "post": {
+    "summary": "Confirm or reject a recommended identity",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReviewResponse"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewRequest"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/galleries": {
+   "get": {
+    "summary": "List galleries",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Gallery"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Create a gallery",
+    "responses": {
+     "201": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewGallery"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/galleries/{id}": {
+   "get": {
+    "summary": "Get a gallery by id or name",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "patch": {
+    "summary": "Update a gallery or set thresholds by hand",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GalleryPatch"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   },
+   "delete": {
+    "summary": "Delete a gallery; identities stay",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/galleries/{id}/members": {
+   "post": {
+    "summary": "Add identities",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Members"
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/galleries/{id}/members/{identity}": {
+   "delete": {
+    "summary": "Remove an identity",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Gallery"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "identity",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/jobs": {
+   "get": {
+    "summary": "List jobs, newest first",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Job"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   },
+   "post": {
+    "summary": "Start calibrate, refresh_prototypes or reembed",
+    "responses": {
+     "202": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/JobRequest"
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/jobs/{id}": {
+   "get": {
+    "summary": "Get a job",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/jobs/{id}/cancel": {
+   "post": {
+    "summary": "Cancel a job",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Job"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/jobs/{id}/events": {
+   "get": {
+    "summary": "Job events; follow=true streams NDJSON, or SSE with Accept: text/event-stream",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/JobEvents"
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "follow",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/audit": {
+   "get": {
+    "summary": "Audit log, oldest first",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AuditEntry"
+         }
+        }
+       }
+      }
+     },
+     "default": {
+      "description": "Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "parameters": [
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "action",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "target",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "Point": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     }
+    }
+   },
+   "BBox": {
+    "type": "object",
+    "properties": {
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     },
+     "width": {
+      "type": "number"
+     },
+     "height": {
+      "type": "number"
+     }
+    }
+   },
+   "HeadPose": {
+    "type": "object",
+    "properties": {
+     "yaw": {
+      "type": "number"
+     },
+     "pitch": {
+      "type": "number"
+     },
+     "roll": {
+      "type": "number"
+     }
+    },
+    "description": "Degrees, estimated from five landmarks and an average face. Yaw positive toward the image's right, pitch up, roll clockwise."
+   },
+   "DetectedFace": {
+    "type": "object",
+    "properties": {
+     "bbox": {
+      "$ref": "#/components/schemas/BBox"
+     },
+     "score": {
+      "type": "number"
+     },
+     "landmarks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Point"
+      }
+     },
+     "pose": {
+      "$ref": "#/components/schemas/HeadPose"
+     }
+    }
+   },
+   "ImageInput": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "base64": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "description": "Exactly one key: base64 (encoded image) or path (absolute, readable by the daemon)."
+   },
+   "VideoInput": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "base64": {
+        "type": "string"
+       }
+      }
+     }
+    ],
+    "description": "path, url (rtsp, rtsps, http, https) or base64."
+   },
+   "Decision": {
+    "type": "string",
+    "enum": [
+     "match",
+     "possible",
+     "no_match"
+    ]
+   },
+   "Thresholds": {
+    "type": "object",
+    "properties": {
+     "threshold": {
+      "type": "number"
+     },
+     "possible": {
+      "type": "number"
+     },
+     "calibrated": {
+      "type": "boolean"
+     }
+    }
+   },
+   "EngineInfo": {
+    "type": "object",
+    "properties": {
+     "detector": {
+      "type": "string"
+     },
+     "recognizer": {
+      "type": "string"
+     },
+     "dim": {
+      "type": "integer"
+     },
+     "match_threshold": {
+      "type": "number"
+     }
+    }
+   },
+   "Counts": {
+    "type": "object",
+    "properties": {
+     "identities": {
+      "type": "integer"
+     },
+     "faces": {
+      "type": "integer"
+     },
+     "unassigned_faces": {
+      "type": "integer"
+     },
+     "galleries": {
+      "type": "integer"
+     },
+     "active_jobs": {
+      "type": "integer"
+     }
+    }
+   },
+   "Health": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "engine": {
+      "$ref": "#/components/schemas/EngineInfo"
+     },
+     "engine_error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "counts": {
+      "$ref": "#/components/schemas/Counts"
+     },
+     "uptime_secs": {
+      "type": "integer"
+     }
+    }
+   },
+   "Identity": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "metadata": {
+      "type": "object"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "galleries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "faces": {
+      "type": "integer"
+     },
+     "created": {
+      "type": "string"
+     },
+     "updated": {
+      "type": "string"
+     }
+    }
+   },
+   "NewIdentity": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "metadata": {
+      "type": "object"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "galleries": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "IdentityPatch": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": "string",
+      "description": "empty clears"
+     },
+     "metadata": {
+      "type": "object"
+     },
+     "tags": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "MergeRequest": {
+    "type": "object",
+    "properties": {
+     "from": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "from"
+    ]
+   },
+   "AttachFaces": {
+    "type": "object",
+    "properties": {
+     "face_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "face_ids"
+    ]
+   },
+   "EnrollRequest": {
+    "type": "object",
+    "properties": {
+     "image": {
+      "$ref": "#/components/schemas/ImageInput"
+     },
+     "source_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "allow_turned": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "image"
+    ]
+   },
+   "EnrollResponse": {
+    "type": "object",
+    "properties": {
+     "identity": {
+      "$ref": "#/components/schemas/Identity"
+     },
+     "face": {
+      "$ref": "#/components/schemas/Face"
+     },
+     "warnings": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   },
+   "FaceSource": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "frame": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "timestamp_ms": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "stored": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Face": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "identity_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "identity_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "$ref": "#/components/schemas/FaceSource"
+     },
+     "bbox": {
+      "$ref": "#/components/schemas/BBox"
+     },
+     "landmarks": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Point"
+      }
+     },
+     "det_score": {
+      "type": "number"
+     },
+     "pose": {
+      "$ref": "#/components/schemas/HeadPose"
+     },
+     "quality": {
+      "type": "number"
+     },
+     "models": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "outlier": {
+      "type": "boolean"
+     },
+     "track": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "created": {
+      "type": "string"
+     },
+     "updated": {
+      "type": "string"
+     }
+    }
+   },
+   "IdentityPage": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Identity"
+      }
+     },
+     "total": {
+      "type": "integer"
+     },
+     "offset": {
+      "type": "integer"
+     }
+    }
+   },
+   "FacePage": {
+    "type": "object",
+    "properties": {
+     "items": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Face"
+      }
+     },
+     "total": {
+      "type": "integer"
+     },
+     "offset": {
+      "type": "integer"
+     }
+    }
+   },
+   "Gallery": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "members": {
+      "type": "integer"
+     },
+     "thresholds": {
+      "$ref": "#/components/schemas/Thresholds"
+     },
+     "calibration": {
+      "type": "object"
+     },
+     "created": {
+      "type": "string"
+     },
+     "updated": {
+      "type": "string"
+     }
+    }
+   },
+   "NewGallery": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ]
+   },
+   "GalleryPatch": {
+    "type": "object",
+    "properties": {
+     "description": {
+      "type": "string"
+     },
+     "threshold": {
+      "type": "number"
+     },
+     "possible": {
+      "type": "number"
+     }
+    }
+   },
+   "Members": {
+    "type": "object",
+    "properties": {
+     "identity_ids": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "identity_ids"
+    ]
+   },
+   "Model": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "role": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "license": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "present": {
+      "type": "boolean"
+     },
+     "active": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Models": {
+    "type": "object",
+    "properties": {
+     "dir": {
+      "type": "string"
+     },
+     "engine": {
+      "$ref": "#/components/schemas/EngineInfo"
+     },
+     "engine_error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "models": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Model"
+      }
+     }
+    }
+   },
+   "DetectRequest": {
+    "type": "object",
+    "properties": {
+     "image": {
+      "$ref": "#/components/schemas/ImageInput"
+     }
+    },
+    "required": [
+     "image"
+    ]
+   },
+   "DetectResponse": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer"
+     },
+     "height": {
+      "type": "integer"
+     },
+     "faces": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/DetectedFace"
+      }
+     }
+    }
+   },
+   "CompareRequest": {
+    "type": "object",
+    "properties": {
+     "a": {
+      "$ref": "#/components/schemas/ImageInput"
+     },
+     "b": {
+      "$ref": "#/components/schemas/ImageInput"
+     }
+    },
+    "required": [
+     "a",
+     "b"
+    ]
+   },
+   "CompareResponse": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "string"
+     },
+     "score": {
+      "type": "number"
+     },
+     "confidence": {
+      "type": "number"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "face_a": {
+      "$ref": "#/components/schemas/DetectedFace"
+     },
+     "face_b": {
+      "$ref": "#/components/schemas/DetectedFace"
+     }
+    }
+   },
+   "RecognizeRequest": {
+    "type": "object",
+    "properties": {
+     "image": {
+      "$ref": "#/components/schemas/ImageInput"
+     },
+     "gallery": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "k": {
+      "type": "integer",
+      "default": 5
+     },
+     "store": {
+      "type": "boolean",
+      "default": true
+     },
+     "source_name": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "image"
+    ]
+   },
+   "Candidate": {
+    "type": "object",
+    "properties": {
+     "identity_id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "external_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "score": {
+      "type": "number"
+     },
+     "confidence": {
+      "type": "number"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     }
+    }
+   },
+   "FaceResult": {
+    "type": "object",
+    "properties": {
+     "face_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "face": {
+      "$ref": "#/components/schemas/DetectedFace"
+     },
+     "quality": {
+      "type": "number"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      }
+     }
+    }
+   },
+   "RecognizeResponse": {
+    "type": "object",
+    "properties": {
+     "schema_version": {
+      "type": "string"
+     },
+     "width": {
+      "type": "integer"
+     },
+     "height": {
+      "type": "integer"
+     },
+     "gallery": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "model": {
+      "type": "string"
+     },
+     "thresholds": {
+      "$ref": "#/components/schemas/Thresholds"
+     },
+     "faces": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/FaceResult"
+      }
+     }
+    }
+   },
+   "VideoRequest": {
+    "type": "object",
+    "properties": {
+     "video": {
+      "$ref": "#/components/schemas/VideoInput"
+     },
+     "gallery": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "k": {
+      "type": "integer",
+      "default": 5
+     },
+     "fps": {
+      "type": "number",
+      "default": 2
+     },
+     "max_frames": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "store": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "required": [
+     "video"
+    ]
+   },
+   "TrackResult": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "const": "track"
+     },
+     "track": {
+      "type": "integer"
+     },
+     "face_id": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "first_ms": {
+      "type": "integer"
+     },
+     "last_ms": {
+      "type": "integer"
+     },
+     "detections": {
+      "type": "integer"
+     },
+     "face": {
+      "$ref": "#/components/schemas/DetectedFace"
+     },
+     "quality": {
+      "type": "number"
+     },
+     "best_ms": {
+      "type": "integer"
+     },
+     "decision": {
+      "$ref": "#/components/schemas/Decision"
+     },
+     "candidates": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Candidate"
+      }
+     }
+    }
+   },
+   "VideoEvent": {
+    "description": "Tagged by type: started, track_started, track, progress, done, error.",
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "started"
+       },
+       "width": {
+        "type": "integer"
+       },
+       "height": {
+        "type": "integer"
+       },
+       "fps": {
+        "type": "number"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "track_started"
+       },
+       "track": {
+        "type": "integer"
+       },
+       "ms": {
+        "type": "integer"
+       },
+       "face": {
+        "$ref": "#/components/schemas/DetectedFace"
+       },
+       "candidates": {
+        "type": "array",
+        "items": {
+         "$ref": "#/components/schemas/Candidate"
+        }
+       },
+       "decision": {
+        "$ref": "#/components/schemas/Decision"
+       }
+      }
+     },
+     {
+      "$ref": "#/components/schemas/TrackResult"
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "progress"
+       },
+       "frames": {
+        "type": "integer"
+       },
+       "ms": {
+        "type": "integer"
+       },
+       "active_tracks": {
+        "type": "integer"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "done"
+       },
+       "frames": {
+        "type": "integer"
+       },
+       "tracks": {
+        "type": "integer"
+       },
+       "cancelled": {
+        "type": "boolean"
+       }
+      }
+     },
+     {
+      "type": "object",
+      "properties": {
+       "type": {
+        "const": "error"
+       },
+       "error": {
+        "type": "string"
+       }
+      }
+     }
+    ]
+   },
+   "JobState": {
+    "type": "string",
+    "enum": [
+     "queued",
+     "running",
+     "succeeded",
+     "failed",
+     "cancelled"
+    ]
+   },
+   "Job": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "kind": {
+      "type": "string"
+     },
+     "state": {
+      "$ref": "#/components/schemas/JobState"
+     },
+     "progress": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "message": {
+      "type": "string"
+     },
+     "params": {
+      "type": "object"
+     },
+     "result": {
+      "type": "object"
+     },
+     "error": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "events": {
+      "type": "integer"
+     },
+     "created": {
+      "type": "string"
+     },
+     "updated": {
+      "type": "string"
+     }
+    }
+   },
+   "JobEvent": {
+    "type": "object",
+    "properties": {
+     "seq": {
+      "type": "integer"
+     },
+     "event": {
+      "$ref": "#/components/schemas/VideoEvent"
+     }
+    }
+   },
+   "JobEvents": {
+    "type": "object",
+    "properties": {
+     "job": {
+      "$ref": "#/components/schemas/Job"
+     },
+     "events": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/JobEvent"
+      }
+     }
+    }
+   },
+   "JobRequest": {
+    "oneOf": [
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "calibrate"
+       },
+       "gallery": {
+        "type": "string"
+       },
+       "target_fmr": {
+        "type": "number",
+        "default": 0.001
+       }
+      },
+      "required": [
+       "kind",
+       "gallery"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "refresh_prototypes"
+       },
+       "gallery": {
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     },
+     {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "const": "reembed"
+       }
+      },
+      "required": [
+       "kind"
+      ]
+     }
+    ]
+   },
+   "ReviewRequest": {
+    "type": "object",
+    "properties": {
+     "identity_id": {
+      "type": "string"
+     },
+     "decision": {
+      "type": "string",
+      "enum": [
+       "confirm",
+       "reject"
+      ]
+     },
+     "note": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "identity_id",
+     "decision"
+    ]
+   },
+   "Review": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "face_id": {
+      "type": "string"
+     },
+     "identity_id": {
+      "type": "string"
+     },
+     "decision": {
+      "type": "string"
+     },
+     "score": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "operator": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     },
+     "created": {
+      "type": "string"
+     }
+    }
+   },
+   "ReviewResponse": {
+    "type": "object",
+    "properties": {
+     "review": {
+      "$ref": "#/components/schemas/Review"
+     },
+     "face": {
+      "$ref": "#/components/schemas/Face"
+     }
+    }
+   },
+   "AuditEntry": {
+    "type": "object",
+    "properties": {
+     "seq": {
+      "type": "integer"
+     },
+     "time": {
+      "type": "string"
+     },
+     "client": {
+      "type": "string"
+     },
+     "operator": {
+      "type": "string"
+     },
+     "uid": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "pid": {
+      "type": [
+       "integer",
+       "null"
+      ]
+     },
+     "action": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "source": {
+      "type": "string"
+     },
+     "detail": {
+      "type": "object"
+     }
+    }
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string"
+     },
+     "code": {
+      "type": "string",
+      "enum": [
+       "bad_request",
+       "not_found",
+       "conflict",
+       "no_face",
+       "pose_rejected",
+       "too_large",
+       "forbidden",
+       "engine_unavailable",
+       "internal"
+      ]
+     }
+    }
+   }
+  }
+ }
+}
