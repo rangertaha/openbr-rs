@@ -1,6 +1,6 @@
 [package]
 name = "openbrd"
-description = "Face recognition service for people and agents: identities, galleries, image and video recognition over a Unix socket"
+description = "Face recognition service for operators and AI agents, over a Unix socket"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -41,3 +41,46 @@ hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["tokio"] }
 openbr-api = { workspace = true, features = ["client"] }
 tempfile.workspace = true
+
+[package.metadata.deb]
+name = "openbr"
+maintainer = "Rangertaha <rangertaha@gmail.com>"
+copyright = "2026, Rangertaha"
+license-file = ["../../debian/copyright", "0"]
+section = "misc"
+priority = "optional"
+depends = "$auto, adduser"
+recommends = "ffmpeg"
+changelog = "../../debian/changelog"
+conf-files = ["/etc/openbr/openbrd.toml"]
+maintainer-scripts = "../../packaging/debian"
+extended-description = """\
+openbrd is a local service that detects, aligns and recognizes faces in \
+images, video files and camera streams, and keeps identities, galleries \
+(watchlists), stored faces, operator reviews and an audit log. Clients talk \
+to it over a Unix socket: the openbr command for operators and openbr-mcp, \
+an MCP server for AI agents. Models are OpenCV Zoo's YuNet (MIT) and SFace \
+(Apache-2.0), downloaded with `openbr model fetch`. Inspired by OpenBR (Open \
+Source Biometric Recognition); an independent implementation with no OpenBR \
+code."""
+assets = [
+    ["target/release/openbrd", "usr/bin/", "755"],
+    ["target/release/openbr", "usr/bin/", "755"],
+    ["target/release/openbr-mcp", "usr/bin/", "755"],
+    ["../../packaging/openbrd.toml", "etc/openbr/openbrd.toml", "644"],
+    ["../../target/assets/openbrd.8", "usr/share/man/man8/", "644"],
+    ["../../target/assets/openbr.1", "usr/share/man/man1/", "644"],
+    ["../../target/assets/openbr-mcp.1", "usr/share/man/man1/", "644"],
+    ["../../target/assets/openbr.bash", "usr/share/bash-completion/completions/openbr", "644"],
+    ["../../target/assets/_openbr", "usr/share/zsh/vendor-completions/", "644"],
+    ["../../target/assets/openbr.fish", "usr/share/fish/vendor_completions.d/", "644"],
+    ["../../README.md", "usr/share/doc/openbr/", "644"],
+    ["../../CHANGELOG.md", "usr/share/doc/openbr/", "644"],
+]
+
+[package.metadata.deb.systemd-units]
+unit-scripts = "../../packaging/systemd"
+unit-name = "openbrd"
+enable = true
+start = false
+restart-after-upgrade = true

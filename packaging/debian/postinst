@@ -1,0 +1,24 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! getent group openbr >/dev/null; then
+        addgroup --system openbr
+    fi
+    if ! getent passwd openbr >/dev/null; then
+        adduser --system --ingroup openbr --home /var/lib/openbr --no-create-home \
+            --shell /usr/sbin/nologin --gecos "openbr face recognition service" openbr
+    fi
+    mkdir -p /var/lib/openbr/models
+    chown openbr:openbr /var/lib/openbr /var/lib/openbr/models
+    chmod 0750 /var/lib/openbr
+fi
+
+#DEBHELPER#
+
+if [ "$1" = "configure" ] && [ -z "$2" ]; then
+    echo "openbr: run 'sudo openbr model fetch' to download the models,"
+    echo "openbr: then 'sudo usermod -aG openbr USER' for each user of the openbr command."
+fi
+
+exit 0

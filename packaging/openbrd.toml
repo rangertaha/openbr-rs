@@ -1,0 +1,37 @@
+# openbrd configuration. Every key is optional; the values below are the
+# defaults. See openbrd(8).
+
+# Unix socket to listen on when not started by systemd socket activation
+# (the openbrd.socket unit sets its own path, owner and mode).
+#socket = "/run/openbr/openbr.sock"
+#socket_mode = "0660"
+
+# Database, stored images and face crops.
+#state_dir = "/var/lib/openbr"
+# Model files (`openbr model fetch --dir ...`).
+#models_dir = "/var/lib/openbr/models"
+
+# Largest request body in MiB, and largest decoded image in pixels.
+#max_body_mib = 64
+#max_image_pixels = 40000000
+
+# Directories clients may name by path (images and videos). Empty means any
+# path the openbr user can read. Paths are canonicalized before the check.
+#allowed_paths = ["/srv/openbr/inbox"]
+
+# Keep the source images and video frames faces came from, for review.
+#store_sources = true
+
+# Detector score threshold (0 to 1).
+#detect_threshold = 0.9
+
+# Head pose limits for enrollment, in degrees, and what to do past them:
+# "reject" (the client can override with allow_turned) or "warn".
+#max_enroll_yaw = 45.0
+#max_enroll_pitch = 35.0
+#enroll_pose_policy = "reject"
+
+# Video and stream jobs running at once, and the ffmpeg programs to use.
+#max_video_jobs = 2
+#ffmpeg = "ffmpeg"
+#ffprobe = "ffprobe"
