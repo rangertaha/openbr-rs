@@ -209,7 +209,7 @@ fn run() -> Result<(), String> {
                     st.1 += (t1 - t0).as_secs_f64() * 1e3;
                     st.2 += (t2 - t1).as_secs_f64() * 1e3;
                     st.3 += (t3 - t2).as_secs_f64() * 1e3;
-                    if i % 500 == 0 {
+                    if i.is_multiple_of(500) {
                         eprintln!("{i}/{}", wanted.len());
                     }
                 }

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/openbr-core", "crates/openbr-api", "crates/openbrd", "crates/openbr", "crates/openbr-mcp"]
+exclude = ["apps"]
 
 [workspace.package]
 version = "0.1.0"
