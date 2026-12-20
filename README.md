@@ -261,7 +261,7 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Credits
 
-The ideas and names in openbr-rs, templates, galleries, enroll, compare and search, and a `br`-style command line, come from OpenBR, the Open Source Biometric Recognition project ([github.com/biometrics/openbr](https://github.com/biometrics/openbr), [openbiometrics.org](http://openbiometrics.org)). OpenBR is Copyright 2012 The MITRE Corporation, licensed under Apache-2.0, and was created by Josh Klontz, Brendan Klare, Scott Klum, Charles Otto and the OpenBR contributors. openbr-rs is an independent Rust implementation, contains no OpenBR code or data, and is not affiliated with or endorsed by MITRE or the OpenBR project.
+The ideas and names in openbr-rs, templates, galleries, enroll, compare and search, come from OpenBR, the Open Source Biometric Recognition project ([github.com/biometrics/openbr](https://github.com/biometrics/openbr), [openbiometrics.org](http://openbiometrics.org)). OpenBR is Copyright 2012 The MITRE Corporation, licensed under Apache-2.0, and was created by Josh Klontz, Brendan Klare, Scott Klum, Charles Otto and the OpenBR contributors. openbr-rs is an independent Rust implementation, contains no OpenBR code or data, and is not affiliated with or endorsed by MITRE or the OpenBR project.
 
 ```bibtex
 @inproceedings{klontz2013open,
