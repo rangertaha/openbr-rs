@@ -1,0 +1,32 @@
+[package]
+name = "openbr"
+description = "Command line client for openbrd: identities, galleries, image and video recognition, review and audit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords = ["face", "recognition", "biometrics", "cli"]
+categories = ["command-line-utilities", "computer-vision"]
+
+[[bin]]
+name = "openbr"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+clap_complete.workspace = true
+clap_mangen.workspace = true
+openbr-api = { workspace = true, features = ["client"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+tokio.workspace = true
+ureq = { version = "3", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+openbrd.workspace = true
+tempfile.workspace = true

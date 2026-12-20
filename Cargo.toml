@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/openbr-core", "crates/openbr-api", "crates/openbrd"]
+members = ["crates/openbr-core", "crates/openbr-api", "crates/openbrd", "crates/openbr"]
 
 [workspace.package]
 version = "0.1.0"
