@@ -1,0 +1,15 @@
+[Unit]
+Description=openbrd face recognition service socket
+Documentation=man:openbrd(8) https://github.com/rangertaha/openbr-rs
+
+[Socket]
+ListenStream=/run/openbr/openbr.sock
+# Members of the openbr group can use the service (openbr, openbr-mcp).
+SocketUser=openbr
+SocketGroup=openbr
+SocketMode=0660
+DirectoryMode=0750
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

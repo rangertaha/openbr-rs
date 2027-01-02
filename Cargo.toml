@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/openbr-core", "crates/openbr-api", "crates/openbrd", "crates/openbr", "crates/openbr-mcp"]
+exclude = ["apps"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "GPL-3.0-or-later"
+authors = ["Rangertaha"]
+repository = "https://github.com/rangertaha/openbr-rs"
+readme = "README.md"
+
+[workspace.dependencies]
+openbr-core = { path = "crates/openbr-core", version = "0.1.0", default-features = false }
+openbr-api = { path = "crates/openbr-api", version = "0.1.0", default-features = false }
+openbrd = { path = "crates/openbrd", version = "0.1.0", default-features = false }
+anyhow = "1"
+base64 = "0.22"
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+clap_mangen = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync", "fs", "io-util"] }
+
+[profile.release]
+strip = true

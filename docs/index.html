@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openbr-rs: face recognition as a local service</title>
+<meta name="description" content="openbrd, openbr and openbr-mcp: face recognition for operators and AI agents over a Unix socket, in pure Rust.">
+<style>
+  :root { color-scheme: light dark; --fg: #1d1f21; --bg: #fdfdfd; --muted: #5c6166; --code: #f1f3f5; --line: #dde1e5; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #e6e6e6; --bg: #16181a; --muted: #a0a6ab; --code: #22262a; --line: #33383d; } }
+  body { margin: 0 auto; max-width: 52rem; padding: 2rem 1.25rem 4rem; font: 16px/1.55 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+  h1 { font-size: 2rem; margin-bottom: .25rem; }
+  h2 { margin-top: 2.25rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+  p.lead { color: var(--muted); font-size: 1.1rem; margin-top: 0; }
+  pre, code { font: 14px/1.45 ui-monospace, monospace; background: var(--code); border-radius: 4px; }
+  code { padding: .1rem .3rem; }
+  pre { padding: .85rem 1rem; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .note { border-left: 3px solid var(--muted); padding: .25rem 1rem; color: var(--muted); }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<h1>openbr-rs</h1>
+<p class="lead">Face recognition as a local Linux service, for human operators and AI agents.</p>
+<p>openbrd finds faces in images, video files and camera streams, recommends who they are from the identities you enrolled, and keeps a review queue and an audit log. The <code>openbr</code> command is for operators, <code>openbr-mcp</code> is an MCP server for agents, and both talk to the daemon over a Unix socket. Source: <a href="https://github.com/rangertaha/openbr-rs">github.com/rangertaha/openbr-rs</a>.</p>
+
+<p class="note">Only process images and video you have the right to process, with the consent or other lawful basis your local privacy law requires. A match is a recommendation, not proof: have a person review it before anyone acts on it.</p>
+
+<h2>Install</h2>
+<pre><code>make build deb
+sudo dpkg -i target/debian/openbr_0.1.0-1_amd64.deb
+sudo openbr model fetch
+sudo systemctl enable --now openbrd.socket
+sudo usermod -aG openbr "$USER"</code></pre>
+
+<h2>Usage</h2>
+<pre><code>$ openbr identity create "Alice Example" --external-id E-1001 --gallery lobby
+$ openbr identity enroll idn_f95e2e0c8507542e alice-1.jpg alice-2.jpg
+$ openbr recognize door.jpg --gallery lobby
+250x250, 1 faces, model sface-2021dec, threshold 0.363
+#  FACE                   BOX           YAW/PITCH/ROLL  QUALITY  DECISION  CANDIDATE      SCORE  CONF
+1  face_069a383d3544a7f6  86,71 87x120  -8/-4/-1        0.69     match     Alice Example  0.806  1.00
+$ openbr recognize rtsp://camera.local/stream --gallery lobby --json</code></pre>
+<p>The API is HTTP/JSON under <code>/v1</code> on <code>/run/openbr/openbr.sock</code>, described by the OpenAPI document at <code>/v1/openapi.json</code>.</p>
+
+<h2>Models</h2>
+<table>
+<tr><th>Model</th><th>License</th><th>Source</th></tr>
+<tr><td>YuNet face detector (2023mar)</td><td>MIT</td><td><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">OpenCV Zoo</a></td></tr>
+<tr><td>SFace face recognizer (2021dec)</td><td>Apache-2.0</td><td><a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface">OpenCV Zoo</a></td></tr>
+</table>
+<p>Both run in pure Rust on tract. On LFW (pairs.txt, 10 folds) they reach 98.82% +- 0.40% accuracy and 97.43% TAR at FAR 1e-3.</p>
+
+<h2>Credits</h2>
+<p>openbr-rs is inspired by <a href="https://github.com/biometrics/openbr">OpenBR</a>, Open Source Biometric Recognition (<a href="http://openbiometrics.org">openbiometrics.org</a>): templates, galleries, enroll, compare and search come from it. OpenBR is Copyright 2012 The MITRE Corporation, Apache-2.0, created by Josh Klontz, Brendan Klare, Scott Klum, Charles Otto and the OpenBR contributors (Klontz, Klare, Klum, Jain, Burge, "Open Source Biometric Recognition", IEEE BTAS 2013). openbr-rs is an independent Rust implementation, contains no OpenBR code, and is not affiliated with or endorsed by MITRE or the OpenBR project.</p>
+<p>YuNet is by Shiqi Yu and contributors; SFace by Yaoyao Zhong, Weihong Deng and colleagues, converted to ONNX by Chengrui Wang; both from OpenCV Zoo.</p>
+
+<h2>License</h2>
+<p>Copyright (C) 2026 Rangertaha. openbr-rs is free software under the GNU General Public License, version 3 or (at your option) any later version. The downloaded models keep their own licenses.</p>
+</body>
+</html>

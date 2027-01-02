@@ -1,0 +1,36 @@
+[package]
+name = "openbr-core"
+description = "Face detection, alignment, embeddings, galleries and search for openbr-rs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+readme.workspace = true
+keywords = ["face", "recognition", "biometrics", "onnx"]
+categories = ["computer-vision"]
+
+[features]
+default = ["onnx"]
+# The YuNet and SFace engine on tract. Off, only the stub engine is built.
+onnx = ["dep:tract-onnx"]
+
+[dependencies]
+base64.workspace = true
+openbr-api = { workspace = true, default-features = false }
+rusqlite = { version = "0.44", features = ["bundled"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "bmp", "webp", "gif", "tiff"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+thiserror.workspace = true
+tract-onnx = { version = "0.23", optional = true }
+
+[[example]]
+name = "lfw"
+required-features = ["onnx"]
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }
+tempfile.workspace = true
